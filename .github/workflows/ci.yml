@@ -1,0 +1,64 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: 0
+
+jobs:
+  lint:
+    name: Rustfmt and Clippy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: rustup component add rustfmt clippy
+      - run: make lint
+
+  build:
+    name: Release build and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: make test
+      - run: make build
+      - name: Compile the multi-module example and compare with Python
+        run: |
+          ./target/release/rzha examples/modules/main.py out/example
+          rustc out/example/main.rs -o out/example/hello
+          python3 examples/modules/main.py > out/example/expected
+          ./out/example/hello > out/example/actual
+          diff -u out/example/expected out/example/actual
+
+  integration:
+    name: Integration / ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    # Match Dockerfile.linux for CPython 3.11 and native libraries.
+    container: rust:1.100.1-bookworm
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [core, views, catalog, async, io, runtime, http, collections, django-application]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install native dependencies and Django
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3 python3-venv pkg-config libssl-dev libb2-dev libreadline-dev \
+            libbz2-dev liblzma-dev libevent-dev libpcre2-dev libsqlite3-dev openssl
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r examples/django_hello/requirements.lock.txt
+      - run: make check-${{ matrix.suite }} PYTHON=.venv/bin/python

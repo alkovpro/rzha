@@ -57,7 +57,11 @@ debug: toolchain
 test: toolchain
 	$(CARGO) test --locked
 
-check: debug test
+CHECK_GROUPS := check-core check-views check-catalog check-async check-io check-runtime check-http check-collections
+.PHONY: $(CHECK_GROUPS)
+check: debug test $(CHECK_GROUPS)
+
+check-core: debug
 	$(PYTHON) tests/transpiler_smoke.py
 	$(PYTHON) tests/resolver_smoke.py
 	$(PYTHON) tests/native_time.py
@@ -66,6 +70,8 @@ check: debug test
 	$(PYTHON) tests/datetime_zone.py
 	$(PYTHON) tests/linker_smoke.py
 	$(PYTHON) tests/django_smoke.py
+
+check-views: debug
 	$(PYTHON) tests/django_version.py
 	$(PYTHON) tests/django_exceptions.py
 	$(PYTHON) tests/django_type_sites.py
@@ -74,6 +80,8 @@ check: debug test
 	$(PYTHON) tests/django_constructor_sites.py
 	$(PYTHON) tests/django_method_sites.py
 	$(PYTHON) tests/django_super_sites.py
+
+check-catalog: debug
 	$(PYTHON) tests/django_call_sites.py
 	$(PYTHON) tests/django_definition_sites.py
 	$(PYTHON) tests/django_parameter_sites.py
@@ -85,6 +93,8 @@ check: debug test
 	$(PYTHON) tests/django_warning_filter_sites.py
 	$(PYTHON) tests/django_frame_cases.py
 	$(PYTHON) tests/django_safe_paths.py
+
+check-async: debug
 	$(PYTHON) tests/django_coroutine_handlers.py
 	$(PYTHON) tests/django_context_locales.py
 	$(PYTHON) tests/django_stack_summaries.py
@@ -100,6 +110,8 @@ check: debug test
 	$(PYTHON) tests/asyncio_task_scheduling.py
 	$(PYTHON) tests/asyncio_address_order.py
 	$(PYTHON) tests/asyncio_generator_hooks.py
+
+check-io: debug
 	$(PYTHON) tests/bzip2_streams.py
 	$(PYTHON) tests/buffered_binary_reads.py
 	$(PYTHON) tests/lzma_streams.py
@@ -112,6 +124,8 @@ check: debug test
 	$(PYTHON) tests/url_components.py
 	$(PYTHON) tests/path_selectors.py
 	$(PYTHON) tests/random_primitives.py
+
+check-runtime: debug
 	$(PYTHON) tests/multiprocessing_extension.py
 	$(PYTHON) tests/hash_backend.py
 	$(PYTHON) tests/readline_state.py
@@ -121,6 +135,8 @@ check: debug test
 	$(PYTHON) tests/lzma_filter_properties.py
 	$(PYTHON) tests/fnmatch_replacements.py
 	$(PYTHON) tests/asyncio_lazy_executors.py
+
+check-http: debug
 	$(PYTHON) tests/django_base64_streams.py
 	$(PYTHON) tests/django_raster_structs.py
 	$(PYTHON) tests/django_future_transfer.py
@@ -133,6 +149,8 @@ check: debug test
 	$(PYTHON) tests/django_log_fields.py
 	$(PYTHON) tests/django_lazy_ordering.py
 	$(PYTHON) tests/django_text_output.py
+
+check-collections: debug
 	$(PYTHON) tests/django_selector_reads.py
 	$(PYTHON) tests/django_query_deques.py
 	$(PYTHON) tests/django_ordered_sets.py
