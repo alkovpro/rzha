@@ -1,0 +1,11 @@
+<!doctype html>
+<title>Saved submissions</title>
+<main>
+  <a href="/">Home</a>
+  <h1>Saved submissions</h1>
+  <ul>
+    {% for item in submission_list %}<li><a href="{% url 'submission-edit' pk=item.pk %}">{{ item.title }}</a></li>
+    {% empty %}<li>No submissions yet.</li>{% endfor %}
+  </ul>
+  <a href="/submissions/new/">Create a submission</a>
+</main>

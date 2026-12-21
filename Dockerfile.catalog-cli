@@ -1,0 +1,26 @@
+# syntax=docker/dockerfile:1
+ARG TOOLCHAIN=rust:1.100-bookworm
+FROM ${TOOLCHAIN} AS catalog-cli-build
+WORKDIR /work
+RUN if [ ! -x /venv/bin/python ]; then \
+      apt-get update && apt-get install -y --no-install-recommends python3-venv && \
+      python3 -m venv /venv && rm -rf /var/lib/apt/lists/*; fi
+COPY Cargo.toml Cargo.lock ./
+COPY src src
+RUN cargo build --locked
+COPY examples/catalog_cli/requirements.txt examples/catalog_cli/requirements.txt
+RUN /venv/bin/pip install --no-deps --target /cli-deps -r examples/catalog_cli/requirements.txt
+COPY examples/catalog_cli examples/catalog_cli
+COPY tools/build_positional_cli.py tools/positional_cli_runtime.py tools/
+COPY tests/catalog_cli.py tests/
+ENV LC_ALL=C.UTF-8 COLUMNS=80
+RUN /venv/bin/python tools/build_positional_cli.py examples/catalog_cli/catalog_validate.py /cli-build /cli-deps --static && \
+    /venv/bin/python tests/catalog_cli.py /cli-build/catalog-validate /cli-deps --export /cli-cases
+
+FROM scratch AS catalog-cli-artifacts
+COPY --from=catalog-cli-build /cli-build/catalog-validate /catalog-validate
+COPY --from=catalog-cli-build /cli-cases /cases
+
+FROM scratch AS catalog-cli
+COPY --from=catalog-cli-build /cli-build/catalog-validate /catalog-validate
+ENTRYPOINT ["/catalog-validate"]

@@ -1,0 +1,15 @@
+{% extends "hello/catalog_base.html" %}
+{% block title %}{% if object %}Edit product{% else %}Add a product{% endif %} · Catalog{% endblock %}
+{% block content %}
+<a class="back" href="/catalog/">← All products</a>
+<section class="sheet">
+  <h1>{% if object %}Edit product{% else %}Add a product{% endif %}</h1>
+  <form method="post" class="product-form">
+    {{ form.as_p }}
+    <div class="actions">
+      <button class="button primary" type="submit">{% if object %}Save changes{% else %}Save product{% endif %}</button>
+      {% if object %}<a href="{% url 'catalog-detail' pk=object.pk %}">Cancel</a>{% else %}<a href="/catalog/">Cancel</a>{% endif %}
+    </div>
+  </form>
+</section>
+{% endblock %}

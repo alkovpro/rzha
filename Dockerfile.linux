@@ -1,0 +1,268 @@
+# Linux-native build and differential tests; final stage contains no Python.
+FROM rust:1.100-bookworm AS compiler-source
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv libssl-dev libb2-dev libreadline-dev libbz2-dev liblzma-dev openssl && rm -rf /var/lib/apt/lists/*
+WORKDIR /work
+COPY examples/django_hello/requirements.lock.txt /tmp/django-requirements.lock.txt
+RUN python3 -m venv /venv && /venv/bin/pip install --no-cache-dir -r /tmp/django-requirements.lock.txt
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+
+
+FROM compiler-source AS django-application-build
+RUN apt-get update && apt-get install -y --no-install-recommends libevent-dev libpcre2-dev libsqlite3-dev && rm -rf /var/lib/apt/lists/*
+RUN cargo build --locked
+COPY tools/django_*.py tools/
+COPY examples/django_hello examples/django_hello
+RUN /venv/bin/python tools/django_application.py examples/django_hello/hello/wsgi.py /app-out
+
+FROM django-application-build AS django-application-check
+COPY tests/django_application.py tests/django_application.py
+RUN /venv/bin/python tests/django_application.py /app-out/application
+
+FROM debian:bookworm-slim AS django-application
+COPY --from=django-application-build /app-out/application /usr/local/bin/django-application
+ENTRYPOINT ["/usr/local/bin/django-application"]
+CMD ["0.0.0.0:8000"]
+
+FROM compiler-source AS build
+COPY tests ./tests
+COPY docs/django-type-sites.md docs/django-collection-sites.md docs/django-mapping-sites.md docs/django-constructor-sites.md docs/django-method-sites.md docs/django-super-sites.md docs/django-call-sites.md docs/django-definition-sites.md docs/django-parameter-sites.md docs/django-template-sites.md docs/django-catalog-sites.md docs/django-view-catalog-sites.md docs/django-diagnostic-sites.md docs/django-language-header-cases.md docs/django-warning-filter-sites.md docs/django-frame-decisions.tsv docs/django-safe-paths.tsv.gz docs/django-wsgi-reads.tsv.gz docs/django-proxy-closures.tsv.gz docs/django-signal-weakrefs.tsv.gz docs/django-receiver-cycles.tsv.gz docs/django-reduction-state.tsv.gz docs/django-command-output.tsv.gz docs/django-local-timezone.tsv.gz docs/django-enum-responses.tsv.gz docs/django-trace-hooks.tsv.gz docs/django-fork-cache.tsv.gz docs/django-ordered-sets.tsv.gz docs/django-query-deques.tsv.gz docs/django-selector-reads.tsv.gz ./docs/
+COPY examples ./examples
+RUN pkg-config --exists libpcre2-8 && cargo test --locked && cargo build --locked
+RUN python3 tests/transpiler_smoke.py && python3 tests/resolver_smoke.py && python3 tests/native_time.py && python3 tests/linker_smoke.py
+RUN /venv/bin/python tests/datetime_zone.py --save /zone-test
+RUN python3 tests/datetime_text.py --save /format-test
+RUN python3 tests/datetime_calendar.py --save /calendar-test
+RUN /venv/bin/python tests/django_coroutine_handlers.py --save /coroutine-handlers
+RUN /venv/bin/python tests/django_context_locales.py --save /context-locales
+RUN /venv/bin/python tests/django_stack_summaries.py --save /stack-summaries
+RUN /venv/bin/python tests/django_asyncio_futures.py --save /asyncio-futures
+RUN /venv/bin/python tests/django_tls_messages.py --save /tls-messages
+RUN /venv/bin/python tests/django_tls_buffers.py --save /tls-buffers
+RUN /venv/bin/python tests/django_tls_records.py --save /tls-records
+RUN /venv/bin/python tests/django_tls_options.py --save /tls-options
+RUN /venv/bin/python tests/django_certificate_times.py --save /certificate-times
+RUN /venv/bin/python tests/django_block_contexts.py --save /block-contexts
+RUN /venv/bin/python tests/typing_aliases.py --save /typing-aliases
+RUN /venv/bin/python tests/asyncio_task_scheduling.py --save /task-scheduling
+RUN /venv/bin/python tests/asyncio_lazy_executors.py --save /lazy-executors
+RUN /venv/bin/python tests/fnmatch_replacements.py --save /fnmatch-replacements
+RUN /venv/bin/python tests/lzma_filter_properties.py --save /lzma-properties
+RUN /venv/bin/python tests/shutil_file_identity.py --save /file-identity
+RUN /venv/bin/python tests/tarfile_headers.py && /venv/bin/python tests/linked_imports.py
+RUN /venv/bin/python tests/url_components.py && /venv/bin/python tests/path_selectors.py && /venv/bin/python tests/random_primitives.py
+RUN /venv/bin/python tests/django_lazy_operators.py && /venv/bin/python tests/csv_records.py && /venv/bin/python tests/email_codecs.py
+RUN /venv/bin/python tests/multiprocessing_extension.py
+RUN /venv/bin/python tests/hash_backend.py
+RUN /venv/bin/python tests/readline_state.py
+RUN /venv/bin/python tests/opcode_metadata.py
+RUN /venv/bin/python tests/tokenizer_iter.py
+RUN /venv/bin/python tests/inspect_sources.py
+RUN /venv/bin/python tests/lzma_streams.py --save /lzma-streams
+RUN /venv/bin/python tests/buffered_binary_reads.py --save /buffered-reads
+RUN /venv/bin/python tests/bzip2_streams.py --save /bzip2-streams
+RUN /venv/bin/python tests/asyncio_generator_hooks.py --save /generator-hooks
+RUN /venv/bin/python tests/asyncio_address_order.py --save /address-order
+RUN /venv/bin/python tests/asyncio_task_stacks.py --save /task-stacks
+RUN /venv/bin/python tests/django_base64_streams.py --save /base64-streams
+RUN /venv/bin/python tests/django_raster_structs.py --save /raster-structs
+RUN /venv/bin/python tests/django_future_transfer.py --save /future-transfers
+RUN /venv/bin/python tests/django_order_accessors.py --save /order-accessors
+RUN /venv/bin/python tests/django_filter_wrappers.py --save /filter-wrappers
+RUN /venv/bin/python tests/django_header_iterator.py --save /header-iterator
+RUN /venv/bin/python tests/django_ip_hosts.py --save /ip-hosts
+RUN /venv/bin/python tests/django_socket_enums.py --save /socket-enums
+RUN /venv/bin/python tests/django_error_subjects.py --save /error-subjects
+RUN /venv/bin/python tests/django_log_fields.py --save /log-fields
+RUN /venv/bin/python tests/django_lazy_ordering.py --save /lazy-ordering
+RUN /venv/bin/python tests/django_text_output.py --save /text-output
+RUN /venv/bin/python tests/django_selector_reads.py --save /selector-reads
+RUN /venv/bin/python tests/django_query_deques.py --save /query-deques
+RUN /venv/bin/python tests/django_ordered_sets.py --save /ordered-sets
+RUN /venv/bin/python tests/django_fork_cache.py --save /fork-cache
+RUN /venv/bin/python tests/django_trace_hooks.py --save /trace-hooks
+RUN /venv/bin/python tests/django_enum_responses.py --save /enum-responses
+RUN /venv/bin/python tests/django_local_timezone.py --save /local-timezone
+RUN /venv/bin/python tests/django_command_output.py --save /command-output
+RUN /venv/bin/python tests/django_reduction_state.py --save /reduction-state
+RUN /venv/bin/python tests/django_receiver_cycles.py --save /receiver-cycles
+RUN /venv/bin/python tests/django_signal_weakrefs.py --save /signal-weakrefs
+RUN /venv/bin/python tests/django_proxy_closures.py --save /proxy-closures
+RUN /venv/bin/python tests/django_wsgi_reads.py --save /wsgi-reads
+RUN /venv/bin/python tests/django_safe_paths.py --save /safe-paths
+RUN /venv/bin/python tests/django_frame_cases.py --save /frame-cases
+RUN /venv/bin/python tests/django_warning_filter_sites.py --save /warning-filter-sites
+RUN /venv/bin/python tests/django_language_header_cases.py --save /language-header-cases
+RUN /venv/bin/python tests/django_diagnostic_sites.py --save /diagnostic-sites
+RUN /venv/bin/python tests/django_view_catalog_sites.py --save /view-catalog-sites
+RUN /venv/bin/python tests/django_catalog_sites.py --save /catalog-sites
+RUN /venv/bin/python tests/django_template_sites.py --save /template-sites
+RUN /venv/bin/python tests/django_parameter_sites.py --save /parameter-sites
+RUN /venv/bin/python tests/django_definition_sites.py --save /definition-sites
+RUN /venv/bin/python tests/django_call_sites.py --save /call-sites
+RUN /venv/bin/python tests/django_super_sites.py --save /super-sites
+RUN /venv/bin/python tests/django_method_sites.py --save /method-sites
+RUN /venv/bin/python tests/django_constructor_sites.py --save /constructor-sites
+RUN /venv/bin/python tests/django_mapping_sites.py --save /mapping-sites
+RUN /venv/bin/python tests/django_collection_sites.py --save /collection-sites
+RUN /venv/bin/python tests/django_type_sites.py --save /type-sites
+RUN /venv/bin/python tests/django_exceptions.py --save /django-exceptions
+RUN /venv/bin/python tests/django_smoke.py
+RUN /venv/bin/python tests/django_version.py /complete-version
+RUN target/debug/rzha examples/modules/main.py out/modules && rustc out/modules/main.rs -o /hello
+
+RUN target/debug/rzha examples/pure/version_tuple.py out/tuple \
+    && rustc out/tuple/main.rs -o /version-tuple \
+    && python3 examples/pure/version_tuple.py > /version-tuple.expected
+
+FROM debian:bookworm-slim AS runtime
+COPY --from=build /coroutine-handlers /tmp/coroutine-handlers
+RUN sh /tmp/coroutine-handlers/replay.sh
+COPY --from=build /context-locales /tmp/context-locales
+RUN sh /tmp/context-locales/replay.sh
+COPY --from=build /stack-summaries /tmp/stack-summaries
+RUN sh /tmp/stack-summaries/replay.sh
+COPY --from=build /asyncio-futures /tmp/asyncio-futures
+RUN sh /tmp/asyncio-futures/django_asyncio_futures/replay.sh && sh /tmp/asyncio-futures/django_asyncio_future_copy/replay.sh
+COPY --from=build /tls-messages /tmp/tls-messages
+RUN sh /tmp/tls-messages/replay.sh
+COPY --from=build /tls-buffers /tmp/tls-buffers
+RUN sh /tmp/tls-buffers/replay.sh
+COPY --from=build /tls-records /tmp/tls-records
+RUN sh /tmp/tls-records/replay.sh
+COPY --from=build /tls-options /tmp/tls-options
+RUN sh /tmp/tls-options/replay.sh
+COPY --from=build /certificate-times /tmp/certificate-times
+RUN sh /tmp/certificate-times/replay.sh
+COPY --from=build /block-contexts /tmp/block-contexts
+RUN sh /tmp/block-contexts/replay.sh
+COPY --from=build /typing-aliases /tmp/typing-aliases
+RUN sh /tmp/typing-aliases/replay.sh
+COPY --from=build /task-scheduling /tmp/task-scheduling
+RUN sh /tmp/task-scheduling/replay.sh
+COPY --from=build /lazy-executors /tmp/lazy-executors
+RUN sh /tmp/lazy-executors/replay.sh
+COPY --from=build /fnmatch-replacements /tmp/fnmatch-replacements
+RUN sh /tmp/fnmatch-replacements/replay.sh
+COPY --from=build /lzma-properties /tmp/lzma-properties
+RUN sh /tmp/lzma-properties/replay.sh
+COPY --from=build /file-identity /tmp/file-identity
+RUN sh /tmp/file-identity/replay.sh
+COPY --from=build /lzma-streams /tmp/lzma-streams
+RUN sh /tmp/lzma-streams/replay.sh
+COPY --from=build /buffered-reads /tmp/buffered-reads
+RUN sh /tmp/buffered-reads/replay.sh
+COPY --from=build /bzip2-streams /tmp/bzip2-streams
+RUN sh /tmp/bzip2-streams/replay.sh
+COPY --from=build /generator-hooks /tmp/generator-hooks
+RUN sh /tmp/generator-hooks/replay.sh
+COPY --from=build /address-order /tmp/address-order
+RUN sh /tmp/address-order/replay.sh
+COPY --from=build /task-stacks /tmp/task-stacks
+RUN sh /tmp/task-stacks/replay.sh
+COPY --from=build /base64-streams /tmp/base64-streams
+RUN sh /tmp/base64-streams/replay.sh
+COPY --from=build /raster-structs /tmp/raster-structs
+RUN sh /tmp/raster-structs/replay.sh
+COPY --from=build /future-transfers /tmp/future-transfers
+RUN sh /tmp/future-transfers/replay.sh
+COPY --from=build /order-accessors /tmp/order-accessors
+RUN sh /tmp/order-accessors/replay.sh
+COPY --from=build /filter-wrappers /tmp/filter-wrappers
+RUN sh /tmp/filter-wrappers/replay.sh
+COPY --from=build /header-iterator /tmp/header-iterator
+RUN sh /tmp/header-iterator/replay.sh
+COPY --from=build /ip-hosts /tmp/ip-hosts
+RUN sh /tmp/ip-hosts/replay.sh
+COPY --from=build /socket-enums /tmp/socket-enums
+RUN sh /tmp/socket-enums/replay.sh
+COPY --from=build /error-subjects /tmp/error-subjects
+RUN sh /tmp/error-subjects/replay.sh
+COPY --from=build /log-fields /tmp/log-fields
+RUN sh /tmp/log-fields/replay.sh
+COPY --from=build /lazy-ordering /tmp/lazy-ordering
+RUN sh /tmp/lazy-ordering/replay.sh
+COPY --from=build /text-output /tmp/text-output
+RUN sh /tmp/text-output/replay.sh
+COPY --from=build /selector-reads /tmp/selector-reads
+RUN sh /tmp/selector-reads/replay.sh
+COPY --from=build /query-deques /tmp/query-deques
+RUN sh /tmp/query-deques/replay.sh
+COPY --from=build /ordered-sets /tmp/ordered-sets
+RUN sh /tmp/ordered-sets/replay.sh
+COPY --from=build /fork-cache /tmp/fork-cache
+RUN sh /tmp/fork-cache/replay.sh
+COPY --from=build /trace-hooks /tmp/trace-hooks
+RUN sh /tmp/trace-hooks/replay.sh
+COPY --from=build /enum-responses /tmp/enum-responses
+RUN sh /tmp/enum-responses/replay.sh
+COPY --from=build /local-timezone /tmp/local-timezone
+RUN sh /tmp/local-timezone/replay.sh
+COPY --from=build /command-output /tmp/command-output
+RUN sh /tmp/command-output/replay.sh
+COPY --from=build /reduction-state /tmp/reduction-state
+RUN sh /tmp/reduction-state/replay.sh
+COPY --from=build /receiver-cycles /tmp/receiver-cycles
+RUN sh /tmp/receiver-cycles/replay.sh
+COPY --from=build /signal-weakrefs /tmp/signal-weakrefs
+RUN sh /tmp/signal-weakrefs/replay.sh
+COPY --from=build /proxy-closures /tmp/proxy-closures
+RUN sh /tmp/proxy-closures/replay.sh
+COPY --from=build /wsgi-reads /tmp/wsgi-reads
+RUN sh /tmp/wsgi-reads/replay.sh
+COPY --from=build /safe-paths /tmp/safe-paths
+RUN sh /tmp/safe-paths/replay.sh
+COPY --from=build /frame-cases /tmp/frame-cases
+RUN sh /tmp/frame-cases/replay.sh
+COPY --from=build /warning-filter-sites /tmp/warning-filter-sites
+RUN sh /tmp/warning-filter-sites/replay.sh
+COPY --from=build /language-header-cases /tmp/language-header-cases
+RUN sh /tmp/language-header-cases/replay.sh
+COPY --from=build /diagnostic-sites /tmp/diagnostic-sites
+RUN sh /tmp/diagnostic-sites/replay.sh
+COPY --from=build /view-catalog-sites /tmp/view-catalog-sites
+RUN sh /tmp/view-catalog-sites/replay.sh
+COPY --from=build /catalog-sites /tmp/catalog-sites
+RUN sh /tmp/catalog-sites/replay.sh
+COPY --from=build /template-sites /tmp/template-sites
+RUN set -eu; for input in /tmp/template-sites/*.input; do /tmp/template-sites/django-template-lexer < "$input" > /tmp/tokens; cmp /tmp/tokens "${input%.input}.expected"; done; /tmp/template-sites/runtime-checks > /tmp/support; cmp /tmp/support /tmp/template-sites/runtime.expected
+COPY --from=build /parameter-sites /tmp/parameter-sites
+RUN set -e; for binary in /tmp/parameter-sites/batch-*; do "$binary" || exit 1; done > /tmp/parameter-sites/actual && cmp /tmp/parameter-sites/actual /tmp/parameter-sites/expected && /tmp/parameter-sites/integration > /tmp/parameter-sites/integration.actual && cmp /tmp/parameter-sites/integration.actual /tmp/parameter-sites/integration.expected
+COPY --from=build /definition-sites /tmp/definition-sites
+RUN set -e; for binary in /tmp/definition-sites/batch-*; do "$binary" || exit 1; done > /tmp/definition-sites/actual && cmp /tmp/definition-sites/actual /tmp/definition-sites/expected
+COPY --from=build /call-sites /tmp/call-sites
+RUN set -e; for binary in /tmp/call-sites/batch-*; do "$binary" || exit 1; done > /tmp/call-sites/actual && cmp /tmp/call-sites/actual /tmp/call-sites/expected
+COPY --from=build /super-sites /tmp/super-sites
+RUN set -e; for binary in /tmp/super-sites/batch-*; do "$binary" || exit 1; done > /tmp/super-sites/actual && cmp /tmp/super-sites/actual /tmp/super-sites/expected
+COPY --from=build /method-sites /tmp/method-sites
+RUN set -e; for binary in /tmp/method-sites/batch-*; do "$binary" || exit 1; done > /tmp/method-sites/actual && cmp /tmp/method-sites/actual /tmp/method-sites/expected
+COPY --from=build /constructor-sites /tmp/constructor-sites
+RUN set -e; for binary in /tmp/constructor-sites/batch-*; do "$binary" || exit 1; done > /tmp/constructor-sites/actual && cmp /tmp/constructor-sites/actual /tmp/constructor-sites/expected
+COPY --from=build /mapping-sites /tmp/mapping-sites
+RUN set -e; for binary in /tmp/mapping-sites/batch-*; do "$binary" || exit 1; done > /tmp/mapping-sites/actual && cmp /tmp/mapping-sites/actual /tmp/mapping-sites/expected
+COPY --from=build /collection-sites /tmp/collection-sites
+RUN set -e; for binary in /tmp/collection-sites/batch-*; do "$binary" || exit 1; done > /tmp/collection-sites/actual && cmp /tmp/collection-sites/actual /tmp/collection-sites/expected
+COPY --from=build /type-sites /tmp/type-sites
+RUN set -e; for binary in /tmp/type-sites/batch-*; do "$binary"; done > /tmp/type-sites/actual && cmp /tmp/type-sites/actual /tmp/type-sites/expected
+COPY --from=build /django-exceptions /usr/local/bin/django-exceptions
+COPY --from=build /django-exceptions.expected /tmp/django-exceptions.expected
+RUN django-exceptions > /tmp/django-exceptions.actual && cmp /tmp/django-exceptions.actual /tmp/django-exceptions.expected
+COPY --from=build /zone-test /usr/local/bin/zone-test
+COPY --from=build /zone-test.expected /tmp/zone-test.expected
+RUN zone-test > /tmp/zone-test.actual && cmp /tmp/zone-test.actual /tmp/zone-test.expected
+COPY --from=build /format-test /usr/local/bin/format-test
+COPY --from=build /format-test.expected /tmp/format-test.expected
+RUN format-test > /tmp/format-test.actual && cmp /tmp/format-test.actual /tmp/format-test.expected
+COPY --from=build /calendar-test /usr/local/bin/calendar-test
+COPY --from=build /calendar-test.expected /tmp/calendar-test.expected
+RUN calendar-test > /tmp/calendar-test.actual && cmp /tmp/calendar-test.actual /tmp/calendar-test.expected
+COPY --from=build /complete-version /usr/local/bin/complete-version
+COPY --from=build /complete-version.expected /tmp/complete-version.expected
+RUN complete-version > /tmp/complete-version.actual && cmp /tmp/complete-version.actual /tmp/complete-version.expected
+COPY --from=build /hello /usr/local/bin/hello
+COPY --from=build /version-tuple /usr/local/bin/version-tuple
+COPY --from=build /version-tuple.expected /tmp/version-tuple.expected
+RUN version-tuple > /tmp/version-tuple.actual && cmp /tmp/version-tuple.actual /tmp/version-tuple.expected
+# Verify the generated executable in the final Python-free image.
+RUN ! command -v python && ! command -v python3 && hello > /tmp/actual && printf 'entry starts\npackage initialized\nformatting initialized\ngreetings initialized\n[Hello, Django research]\ncompiled dependency\n[Hello, native imports]\n[done]\n' > /tmp/expected && cmp /tmp/actual /tmp/expected
+ENTRYPOINT ["/usr/local/bin/hello"]

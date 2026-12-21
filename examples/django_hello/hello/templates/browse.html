@@ -1,0 +1,3 @@
+<p>Page {{ page_obj.number }} of {{ paginator.num_pages }}. Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ paginator.count }} item{{ paginator.count|pluralize }}.</p>
+{% for obj in object_list %}<p>{{ obj.title }}</p>{% endfor %}
+{% if is_paginated %}{% for n in paginator.page_range %}<a href="?page={{ n }}">{{ n }}</a>{% endfor %}{% endif %}

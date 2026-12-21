@@ -1,0 +1,13 @@
+{% extends "hello/catalog_base.html" %}
+{% block title %}Delete {{ product.title }} · Catalog{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'catalog-detail' pk=product.pk %}">← Product details</a>
+<section class="sheet">
+  <h1>Delete product?</h1>
+  <p class="confirmation">This will permanently remove <strong>{{ product.title }}</strong> from the catalog.</p>
+  <form method="post" class="actions">
+    <button class="button danger" type="submit">Delete product</button>
+    <a href="{% url 'catalog-detail' pk=product.pk %}">Cancel</a>
+  </form>
+</section>
+{% endblock %}

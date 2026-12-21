@@ -1,0 +1,7 @@
+{% load static %}<!doctype html>
+<title>About</title>
+<p>Django {{ version }}</p>
+{% static "site style.css" as stylesheet %}<link rel="stylesheet" href="{{ stylesheet }}">
+{% url "catalog-detail" pk=1 as detail %}<a href="{{ detail }}">Catalog item</a>
+{% url "no-such-route" as optional %}{% if optional %}{{ optional }}{% endif %}
+<p>{{ request.method }} {{ request.path }}</p>

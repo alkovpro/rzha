@@ -1,0 +1,21 @@
+{% extends "hello/catalog_base.html" %}
+{% block content %}
+<div class="page-heading">
+  <h1>Product catalog</h1>
+  <a class="button primary" href="{% url 'product-create' %}">Add a product</a>
+</div>
+{% if product_list %}
+<ul class="products">
+  {% for item in product_list %}<li>
+    <a href="{% url 'catalog-detail' pk=item.pk %}">
+      <span class="product-name">{{ item.title }}</span>
+      <span class="quantity">Stock <b>{{ item.stock|default_if_none:"unknown" }}</b></span>
+      {% if item.available %}<span class="status available">Available</span>{% else %}<span class="status">Unavailable</span>{% endif %}
+      <span class="arrow" aria-hidden="true">→</span>
+    </a>
+  </li>{% endfor %}
+</ul>
+{% else %}
+<section class="empty"><h2>No products yet</h2><p>Add your first product to track stock and availability.</p></section>
+{% endif %}
+{% endblock %}

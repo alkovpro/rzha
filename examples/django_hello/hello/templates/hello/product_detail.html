@@ -1,0 +1,16 @@
+{% extends "hello/catalog_base.html" %}
+{% block title %}{{ product.title }} · Catalog{% endblock %}
+{% block content %}
+<a class="back" href="/catalog/">← All products</a>
+<article class="sheet">
+  <h1>{{ product.title }}</h1>
+  <dl class="facts">
+    <div><dt>Stock</dt><dd>{{ object.stock|default_if_none:"unknown" }}</dd></div>
+    <div><dt>Availability</dt><dd>{% if product.available %}<span class="status available">Available</span>{% else %}<span class="status">Unavailable</span>{% endif %}</dd></div>
+  </dl>
+  <div class="actions">
+    <a class="button primary" href="{% url 'product-edit' pk=product.pk %}">Edit product</a>
+    <a class="delete-link" href="{% url 'product-delete' pk=product.pk %}">Delete product</a>
+  </div>
+</article>
+{% endblock %}

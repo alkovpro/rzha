@@ -1,0 +1,5 @@
+<!doctype html>
+<title>Item {{ number }}</title>
+<p>{{ label }}</p>
+<a href="{% url 'item-json' item_id=number label=label %}">JSON</a>
+{% if tags %}<ul>{% for tag in tags %}<li>{{ forloop.counter }}. {{ tag }}</li>{% endfor %}</ul>{% endif %}

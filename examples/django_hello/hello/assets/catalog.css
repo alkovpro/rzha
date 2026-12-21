@@ -1,0 +1,73 @@
+:root {
+  color-scheme: light;
+  --paper: #f7f5ed;
+  --card: #fffef8;
+  --ink: #1d3129;
+  --pine: #164b39;
+  --muted: #53645a;
+  --rule: #cdd2c5;
+  --rust: #933129;
+  font: 100%/1.55 "Inter", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: var(--pine); text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid #98700c; outline-offset: 4px; }
+.mast { color: white; background: #183e31; border-bottom: 4px solid #a6bd83; }
+nav, main { width: min(57rem, calc(100% - 2.5rem)); margin-inline: auto; }
+nav { display: flex; align-items: center; justify-content: space-between; min-height: 4rem; }
+nav a { color: inherit; }
+.brand { display: inline-flex; align-items: center; gap: .7rem; text-decoration: none; font-weight: 650; }
+.mark { width: 1.35rem; height: 1.35rem; border: 2px solid #d4e4b9; border-radius: 3px;
+  background: repeating-linear-gradient(0deg, transparent 0 4px, #d4e4b9 4px 6px); }
+.nav-home, .back, .actions a, .button { font-size: .95rem; font-weight: 550; }
+main { padding-block: clamp(2rem, 6vw, 4.5rem); }
+h1, h2, .product-name { font-family: "Iowan Old Style", "Baskerville", Georgia, serif; font-weight: 500; }
+h1 { margin: 0; font-size: clamp(2.35rem, 6vw, 4.25rem); line-height: 1.08; letter-spacing: -.035em; overflow-wrap: anywhere; }
+h2 { margin: 0; font-size: 1.85rem; }
+.page-heading, .actions { display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap; }
+.page-heading { justify-content: space-between; margin-bottom: 2rem; }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem;
+  padding: .65rem 1.15rem; border-radius: .4rem; border: 0; cursor: pointer; font-family: inherit; text-decoration: none; }
+.primary { background: var(--pine); color: white; }
+.primary:hover { background: #0d392a; }
+.danger { background: var(--rust); color: white; }
+.danger:hover { background: #71231c; }
+.delete-link, .errorlist { color: var(--rust); }
+.back { display: inline-block; margin-bottom: 1.15rem; }
+.sheet, .empty, .products { background: var(--card); border: 1px solid var(--rule); border-radius: .65rem; }
+.sheet, .empty { padding: clamp(1.4rem, 5vw, 3rem); }
+.sheet { max-width: 43rem; }
+.empty { border-style: dashed; }
+.empty p { color: var(--muted); margin: .4rem 0 0; }
+.products { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.products li + li { border-top: 1px solid var(--rule); }
+.products a { padding: 1rem 1.4rem; display: grid; grid-template-columns: minmax(0, 1fr) 7rem 7rem auto;
+  gap: .8rem; align-items: center; color: var(--ink); text-decoration: none; }
+.products a:hover, .products a:focus-visible { background: #edf2e4; }
+.products a:focus-visible { outline-offset: -4px; }
+.product-name { font-size: 1.45rem; overflow-wrap: anywhere; }
+.quantity, dt { color: var(--muted); font-size: .9rem; }
+.quantity b { color: var(--ink); }
+.status { display: inline-block; justify-self: start; border-radius: 1rem; padding: .15rem .7rem; background: #eae7df; color: #524e44; font: 600 .85rem/1.6 system-ui, sans-serif; }
+.available { background: #deecd1; color: #294e31; }
+.facts { display: flex; flex-wrap: wrap; gap: 2.5rem; margin: 2rem 0 0; }
+dd { margin: .3rem 0 0; font-size: 1.25rem; }
+.actions { margin-top: 2rem; padding-top: 1.3rem; border-top: 1px solid var(--rule); }
+.product-form p { margin: 1.25rem 0 0; }
+.product-form label { font-weight: 600; }
+.product-form input:not([type=checkbox]) { display: block; width: 100%; margin-top: .35rem; padding: .65rem .8rem; border: 1px solid #819387; border-radius: .35rem; background: white; color: var(--ink); font: inherit; }
+.product-form input[type=number] { max-width: 12rem; }
+.product-form input[type=checkbox] { width: 1.15rem; height: 1.15rem; vertical-align: middle; accent-color: var(--pine); }
+.product-form [aria-invalid=true] { border-color: var(--rust); }
+.errorlist { margin-bottom: 0; padding-left: 1.25rem; }
+.confirmation { margin: 1.5rem 0; overflow-wrap: anywhere; }
+@media (max-width: 39rem) {
+  .products a { grid-template-columns: 1fr auto; gap: .35rem 1rem; }
+  .product-name { grid-column: 1 / -1; }
+  .arrow { display: none; }
+  .actions { gap: 1rem; }
+}
